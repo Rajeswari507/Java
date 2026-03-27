@@ -29,6 +29,7 @@ import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.core.interceptor.trait.HttpChecksum;
 import software.amazon.awssdk.core.interceptor.trait.HttpChecksumRequired;
 import software.amazon.awssdk.core.internal.interceptor.trait.RequestCompression;
+import software.amazon.awssdk.core.spi.endpoint.EndpointResolver;
 import software.amazon.awssdk.core.spi.identity.AuthSchemeOptionsResolver;
 import software.amazon.awssdk.core.spi.identity.IdentityProviderUpdater;
 import software.amazon.awssdk.core.useragent.AdditionalMetadata;
@@ -181,6 +182,13 @@ public final class SdkInternalExecutionAttribute extends SdkExecutionAttribute {
      */
     public static final ExecutionAttribute<AuthSchemeOptionsResolver> AUTH_SCHEME_OPTIONS_RESOLVER =
         new ExecutionAttribute<>("AuthSchemeOptionsResolver");
+
+    /**
+     * Callback for resolving the endpoint. Generated per-service as a lambda in the client class.
+     * Called by EndpointResolutionStage after interceptors have run.
+     */
+    public static final ExecutionAttribute<EndpointResolver> ENDPOINT_RESOLVER =
+        new ExecutionAttribute<>("EndpointResolver");
 
     /**
      * The selected auth scheme for a request.
