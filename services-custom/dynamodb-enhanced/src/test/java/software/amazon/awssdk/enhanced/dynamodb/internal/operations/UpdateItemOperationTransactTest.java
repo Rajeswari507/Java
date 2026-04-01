@@ -37,6 +37,8 @@ import software.amazon.awssdk.enhanced.dynamodb.TableMetadata;
 import software.amazon.awssdk.enhanced.dynamodb.functionaltests.models.FakeItem;
 import software.amazon.awssdk.enhanced.dynamodb.model.TransactUpdateItemEnhancedRequest;
 import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
+import software.amazon.awssdk.enhanced.dynamodb.update.SetAction;
+import software.amazon.awssdk.enhanced.dynamodb.update.UpdateExpression;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
@@ -155,6 +157,38 @@ public class UpdateItemOperationTransactTest {
         verify(updateItemOperation).generateRequest(FakeItem.getTableSchema(), context, mockDynamoDbEnhancedClientExtension);
     }
 
+    @Test
+    public void generateTransactWriteItem_withSetAction_includesSetUpdateExpression() {
+        FakeItem fakeItem = createUniqueFakeItem();
+        UpdateExpression requestExpression =
+            UpdateExpression.builder()
+                            .addAction(
+                                SetAction.builder()
+                                         .path("attr")
+                                         .value(":value")
+                                         .putExpressionValue(":value", AttributeValue.builder().s("updated").build())
+                                         .build())
+                            .build();
+
+        UpdateItemOperation<FakeItem> updateItemOperation =
+            UpdateItemOperation.create(TransactUpdateItemEnhancedRequest.builder(FakeItem.class)
+                                                                        .item(fakeItem)
+                                                                        .ignoreNulls(true)
+                                                                        .updateExpression(requestExpression)
+                                                                        .build());
+        OperationContext context = DefaultOperationContext.create(TABLE_NAME, TableMetadata.primaryIndexName());
+
+        UpdateItemRequest request = updateItemOperation.generateRequest(FakeItem.getTableSchema(),
+                                                                        context,
+                                                                        mockDynamoDbEnhancedClientExtension);
+
+        TransactWriteItem transactWriteItem = updateItemOperation.generateTransactWriteItem(
+            FakeItem.getTableSchema(), context, mockDynamoDbEnhancedClientExtension);
+
+        assertThat(request.updateExpression(), is("SET attr = :value"));
+        assertThat(request.expressionAttributeValues(), is(Collections.singletonMap(":value", stringValue("updated"))));
+        assertThat(transactWriteItem.update().updateExpression(), is("SET attr = :value"));
+    }
 
     private UpdateItemRequest ddbRequest(Map<String, AttributeValue> keys, Consumer<UpdateItemRequest.Builder> modify) {
         UpdateItemRequest.Builder builder = ddbBaseRequestBuilder(keys);
